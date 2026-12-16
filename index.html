@@ -86,39 +86,25 @@
   <script>
     const REPO = "ehtishamiqbal433-cell/zero-tolerance-flake-lab";
     let live = { schemaVersion:"1.0.0", slaHours:72, graduationThreshold:10, quarantinedTests:[] }, demo = false, stepIdx = 2, activeTab = "log";
-
     const STEPS = [
-      { name:"1. page.goto('./')", ms:"142ms", status:"ok", dom:"<h1 style='color:#b83f45;margin:0'>todos</h1><input placeholder='What needs to be done?' style='padding:6px;width:100%'/>", log:"[00:00.14] navigating to https://playwright.dev[00:00.28] DOMContentLoaded & hydration complete", net:"GET /todomvc/ 200 OK (142ms)\nGET /assets/index.js 200 OK (38ms)", fix:"Deterministic navigation using baseURL trailing slash + relative './'." },
-      { name:"2. input.fill & Enter", ms:"64ms", status:"ok", dom:"<h1 style='color:#b83f45;margin:0'>todos</h1><ul style='padding-left:18px'><li>Simulated Flaky State</li></ul>", log:"[00:00.31] locator.fill('Simulated Flaky State')\n[00:00.35] locator.press('Enter') -> localStorage synced", net:"No network requests (client-side React state)", fix:"Web-first user-facing locator getByPlaceholder() auto-waits for actionability." },
-      { name:"3. Attempt 0 Assertion", ms:"1504ms", status:"fail", dom:"<div style='border:2px dashed #f85149;padding:8px'><strong style='color:#d1242f'>ASSERTION FAILED (Attempt 0)</strong><br>Expected count: 99 | Received count: 1</div>", log:"[00:00.38] expect(getByTestId('todo-item')).toHaveCount(99)\n[00:01.88] TimeoutError: Expected 99, received 1\n[00:01.89] Triggering Retry 1 & recording trace.zip...", net:"POST /api/sync 503 Service Unavailable (simulated race)", fix:"Replace static assumptions with auto-retrying expect(locator).toHaveCount(1)." },
-      { name:"4. Retry 1 -> Quarantined", ms:"412ms", status:"ok", dom:"<div style='border:2px solid #2ea043;padding:8px;background:#dafbe1'><strong style='color:#1a7f37'>RETRY 1 PASSED -> AUTO-QUARANTINED</strong><br>Logged to quarantine.json + 72h Issue opened</div>", log:"[00:02.01] Retry 1 passed! Status classified as: FLAKY\n[00:02.30] Committed to quarantine/quarantine.json [skip ci]", net:"GET /todomvc/ 200 OK (cached)\nPOST https://github.com 201 Created", fix:"Test isolated from PR gate until 10 consecutive clean nightly runs." }
+      { name:"1. page.goto('./')", ms:"142ms", status:"ok", dom:"<h1 style='color:#b83f45;margin:0'>todos</h1><input placeholder='What needs to be done?' style='padding:6px;width:100%'/>", log:"[00:00.14] navigating to https://playwright.dev[00:00.28] DOMContentLoaded complete", net:"GET /todomvc/ 200 OK (142ms)\nGET /assets/index.js 200 OK (38ms)", fix:"Relative './' navigation preserves the /todomvc/ baseURL path." },
+      { name:"2. input.fill & Enter", ms:"64ms", status:"ok", dom:"<h1 style='color:#b83f45;margin:0'>todos</h1><ul><li>Simulated Flaky State</li></ul>", log:"[00:00.31] locator.fill('Simulated Flaky State')\n[00:00.35] locator.press('Enter') -> localStorage synced", net:"Client-side React state update (0ms)", fix:"User-facing getByPlaceholder() auto-waits for visibility and editability." },
+      { name:"3. Attempt 0 Assertion", ms:"1504ms", status:"fail", dom:"<div style='border:2px dashed #f85149;padding:8px'><strong style='color:#d1242f'>ASSERTION FAILED (Attempt 0)</strong><br>Expected count: 99 | Received count: 1</div>", log:"[00:00.38] expect(getByTestId('todo-item')).toHaveCount(99)\n[00:01.88] TimeoutError: Expected 99, received 1\n[00:01.89] Recording trace.zip for Retry 1...", net:"POST /api/sync 503 Service Unavailable (simulated race)", fix:"Replace brittle static assertions with auto-retrying web-first assertions." },
+      { name:"4. Retry 1 -> Quarantined", ms:"412ms", status:"ok", dom:"<div style='border:2px solid #2ea043;padding:8px;background:#dafbe1'><strong style='color:#1a7f37'>RETRY 1 PASSED -> AUTO-QUARANTINED</strong><br>Logged to quarantine.json + 72h Issue opened</div>", log:"[00:02.01] Retry 1 passed! Classified as FLAKY\n[00:02.30] Committed quarantine/quarantine.json [skip ci]", net:"GET /todomvc/ 200 OK\nPOST /repos/issues 201 Created", fix:"Quarantined from PR gate until 10 consecutive zero-retry nightly runs." }
     ];
-
     function renderTrace() {
-      document.getElementById("timeline").innerHTML = STEPS.map((s, i) =>
-        `<div class="step-card ${s.status==='fail'?'fail':''} ${i===stepIdx?'selected':''}" onclick="stepIdx=${i};renderTrace()">
-          <div style="font-weight:700;font-size:0.84rem">${s.name}</div>
-          <div style="margin-top:0.25rem"><span class="pill ${s.status==='fail'?'err':'ok'}">${s.status.toUpperCase()}</span> <small style="color:var(--muted)">${s.ms}</small></div>
-        </div>`
-      ).join("");
-      const cur = STEPS[stepIdx];
-      document.getElementById("dom-view").innerHTML = cur.dom;
-      document.getElementById("inspector-log").textContent = cur[activeTab];
+      document.getElementById("timeline").innerHTML = STEPS.map((s, i) => `<div class="step-card ${s.status==='fail'?'fail':''} ${i===stepIdx?'selected':''}" onclick="stepIdx=${i};renderTrace()"><div style="font-weight:700;font-size:0.84rem">${s.name}</div><div style="margin-top:0.25rem"><span class="pill ${s.status==='fail'?'err':'ok'}">${s.status.toUpperCase()}</span> <small style="color:var(--muted)">${s.ms}</small></div></div>`).join("");
+      document.getElementById("dom-view").innerHTML = STEPS[stepIdx].dom;
+      document.getElementById("inspector-log").textContent = STEPS[stepIdx][activeTab];
     }
-
-    function setTab(t) {
-      activeTab = t;
-      ["log","net","fix"].forEach(k => document.getElementById("tab-"+k).classList.toggle("active", k===t));
-      renderTrace();
-    }
-
+    function setTab(t) { activeTab = t; ["log","net","fix"].forEach(k => document.getElementById("tab-"+k).classList.toggle("active", k===t)); renderTrace(); }
     function renderReg(d) {
       document.getElementById("schema").textContent = "Schema v" + d.schemaVersion;
       document.getElementById("q-count").textContent = d.quarantinedTests.length;
       document.getElementById("sla").textContent = d.slaHours + "h";
       document.getElementById("grad").textContent = d.graduationThreshold + "x Clean";
       const box = document.getElementById("reg-box");
-      if (!d.quarantinedTests.length) { box.innerHTML = "<div style='color:var(--green);font-weight:600'>✓ Zero tests currently quarantined. All suites healthy on main PR gate.</div>"; return; }
+      if (!d.quarantinedTests.length) { box.innerHTML = "<div style='color:var(--green);font-weight:600'>✓ Zero tests quarantined. All suites healthy on main PR gate.</div>"; return; }
       box.innerHTML = "<table><thead><tr><th>Test</th><th>SLA</th><th>Issue</th><th>Graduation</th></tr></thead><tbody>" + d.quarantinedTests.map(t => {
         const hrs = Math.max(0, Math.floor(((new Date(t.quarantinedAt).getTime() + d.slaHours*3600000) - Date.now())/3600000));
         const pct = Math.min(100, Math.round((t.consecutivePasses/d.graduationThreshold)*100));
@@ -126,13 +112,11 @@
         return `<tr><td><strong>${t.title}</strong><br><small style="color:var(--muted)">${t.file}</small></td><td><span class="pill warn">${hrs}h left</span></td><td>${iss}</td><td><div class="bar"><div class="fill" style="width:${pct}%"></div></div>${t.consecutivePasses}/${d.graduationThreshold}</td></tr>`;
       }).join("") + "</tbody></table>";
     }
-
     function toggleDemo() {
       demo = !demo; const b = document.getElementById("demo-btn"); b.classList.toggle("active", demo);
       b.textContent = demo ? "Exit Preview" : "Preview Simulated Flake";
       renderReg(demo ? { schemaVersion:"1.0.0", slaHours:72, graduationThreshold:10, quarantinedTests:[{ title:"should persist state across reload without race condition", file:"tests/e2e/checkout.spec.ts", quarantinedAt:new Date(Date.now()-50400000).toISOString(), issueNumber:1, consecutivePasses:7 }] } : live);
     }
-
     (async () => {
       renderTrace(); renderReg(live);
       for (const u of ["./quarantine/quarantine.json?t="+Date.now(), `https://githubusercontent.com{REPO}/main/quarantine/quarantine.json?t=${Date.now()}`]) {
