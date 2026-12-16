@@ -47,7 +47,7 @@
       <div class="btns">
         <span class="chip" id="ver">v1.0.0</span>
         <button id="simBtn" onclick="toggleSim()">Preview Simulated Flake</button>
-        <a class="chip" href="https://github.com" target="_blank">Actions ↗</a>
+        <a class="chip" id="actLink" href="#" target="_blank">Actions ↗</a>
       </div>
     </header>
     <div class="kpis">
@@ -80,11 +80,13 @@
     </div>
     <div class="box"><h2>Live Quarantine Registry &amp; SLA Countdown</h2><div id="regBox"></div></div>
     <div class="box"><h2>Live GitHub Actions Runs &amp; Triage Issues</h2><div id="ciBox">Loading live GitHub telemetry...</div></div>
-    <footer style="text-align:center;color:var(--muted);font-size:0.84rem;padding-top:0.5rem">Built by <strong style="color:var(--text)">Ehtisham Iqbal</strong> · <a href="https://github.com" target="_blank">Repository ↗</a></footer>
+    <footer style="text-align:center;color:var(--muted);font-size:0.84rem;padding-top:0.5rem">Built by <strong style="color:var(--text)">Ehtisham Iqbal</strong> · <a id="repoLink" href="#" target="_blank">Repository ↗</a></footer>
   </div>
   <script>
     const R = "ehtishamiqbal433-cell/zero-tolerance-flake-lab";
-    let reg = { schemaVersion:"1.0.0", slaHours:72, graduationThreshold:10, quarantinedTests:[] }, sim = false, idx = 2, mode = "log", trendChart, gradChart;
+    document.getElementById("actLink").href = "https://github.com/" + R + "/actions";
+    document.getElementById("repoLink").href = "https://github.com/" + R;
+    let reg = { schemaVersion:"1.0.0", slaHours:72, graduationThreshold:10, quarantinedTests:[] }, sim = false, idx = 2, mode = "log", tc, gc;
     const TRACE = [
       { n:"1. goto('./')", ms:"140ms", st:"ok", dom:"<h3 style='margin:0;color:#b83f45'>todos</h3><input placeholder='What needs to be done?'/>", log:"[0.14s] page.goto('./') -> 200 OK", net:"GET /todomvc/  [■■■■■■] 140ms (200)", fix:"Keep trailing slash on baseURL + relative './'" },
       { n:"2. fill & Enter", ms:"62ms", st:"ok", dom:"<h3 style='margin:0;color:#b83f45'>todos</h3><ul><li>Simulated Flaky State</li></ul>", log:"[0.31s] locator.fill() + press('Enter')", net:"Client state sync [■] 12ms", fix:"Use semantic getByPlaceholder() auto-waiting" },
@@ -93,27 +95,17 @@
     ];
     function drawCharts(d) {
       if (typeof Chart === "undefined") return;
-      const activeCount = d.quarantinedTests.length;
-      const trendData = activeCount > 0 ? [0, 0, 1, 0, 0, activeCount, activeCount] :;
-      if (trendChart) trendChart.destroy();
-      trendChart = new Chart(document.getElementById("trendChart"), {
+      const n = d.quarantinedTests.length;
+      if (tc) tc.destroy();
+      tc = new Chart(document.getElementById("trendChart"), {
         type: "line",
-        data: {
-          labels: ["Day -6", "Day -5", "Day -4", "Day -3", "Day -2", "Yesterday", "Today"],
-          datasets: [{ label: "Detected Flakes / Day", data: trendData, borderColor: "#58a6ff", backgroundColor: "rgba(88,166,255,0.18)", fill: true, tension: 0.35 }]
-        },
+        data: { labels: ["D-6","D-5","D-4","D-3","D-2","Yest","Today"], datasets: [{ label: "Detected Flakes / Day", data: n ? [0,0,1,0,0,n,n] :, borderColor: "#58a6ff", backgroundColor: "rgba(88,166,255,0.18)", fill: true, tension: 0.35 }] },
         options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: "#e6edf3" } } }, scales: { x: { ticks: { color: "#8b949e" } }, y: { beginAtZero: true, ticks: { stepSize: 1, color: "#8b949e" } } } }
       });
-
-      const labels = activeCount ? d.quarantinedTests.map(t => t.title.slice(0, 22) + "...") : ["All PR Gate Suites"];
-      const passes = activeCount ? d.quarantinedTests.map(t => t.consecutivePasses) : [d.graduationThreshold];
-      if (gradChart) gradChart.destroy();
-      gradChart = new Chart(document.getElementById("gradChart"), {
+      if (gc) gc.destroy();
+      gc = new Chart(document.getElementById("gradChart"), {
         type: "bar",
-        data: {
-          labels,
-          datasets: [{ label: "Clean Nightly Streak (Target: 10)", data: passes, backgroundColor: activeCount ? "#d29922" : "#2ea043", borderRadius: 6 }]
-        },
+        data: { labels: n ? d.quarantinedTests.map(t => t.title.slice(0,20)+"...") : ["All PR Gate Suites"], datasets: [{ label: "Clean Nightly Streak (Target: 10)", data: n ? d.quarantinedTests.map(t => t.consecutivePasses) : [d.graduationThreshold], backgroundColor: n ? "#d29922" : "#2ea043", borderRadius: 6 }] },
         options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: "#e6edf3" } } }, scales: { x: { ticks: { color: "#8b949e" } }, y: { min: 0, max: d.graduationThreshold, ticks: { stepSize: 2, color: "#8b949e" } } } }
       });
     }
@@ -144,12 +136,8 @@
       drawTrace(); drawReg(reg);
       try { const r = await fetch("./quarantine/quarantine.json?t="+Date.now()); if(r.ok){ reg=await r.json(); drawReg(reg); } } catch {}
       try {
-        const [runsRes, issRes] = await Promise.all([
-          fetch("https://github.com" + R + "/actions/runs?per_page=4"),
-          fetch("https://github.com" + R + "/issues?state=open&per_page=5")
-        ]);
-        const runs = (await runsRes.json()).workflow_runs || [];
-        const issues = (await issRes.json()) || [];
+        const [r1, r2] = await Promise.all([fetch("https://github.com"+R+"/actions/runs?per_page=4"), fetch("https://github.com"+R+"/issues?state=open&per_page=5")]);
+        const runs = (await r1.json()).workflow_runs || [], issues = (await r2.json()) || [];
         document.getElementById("kI").textContent = Array.isArray(issues) ? issues.length : 0;
         document.getElementById("ciBox").innerHTML = "<table><thead><tr><th>Recent CI Run</th><th>Branch</th><th>Status</th><th>Link</th></tr></thead><tbody>" +
           runs.map(w=>`<tr><td>${w.name}</td><td><code>${w.head_branch}</code></td><td><span class="pill ${w.conclusion==='success'?'ok':'err'}">${w.conclusion||w.status}</span></td><td><a href="${w.html_url}" target="_blank">Inspect ↗</a></td></tr>`).join("") + "</tbody></table>";
