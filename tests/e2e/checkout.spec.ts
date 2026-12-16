@@ -22,10 +22,11 @@ test.describe('Checkout & Filter Hydration Suite', () => {
     await input.fill('Simulated Flaky State');
     await input.press('Enter');
 
-    // Controlled Lab Trigger: Fails attempt 0 when SIMULATE_FLAKE=true, passes on retry 1
-    if (process.env.SIMULATE_FLAKE === 'true' && testInfo.retry === 0) {
-      await expect(page.getByTestId('todo-item')).toHaveCount(99, { timeout: 1500 });
-    }
+    // Unconditional assertion: expects 99 on attempt 0 when SIMULATE_FLAKE=true, 1 on retry
+    const isSimulatedFlake = process.env.SIMULATE_FLAKE === 'true' && testInfo.retry === 0;
+    await expect(page.getByTestId('todo-item')).toHaveCount(isSimulatedFlake ? 99 : 1, {
+      timeout: isSimulatedFlake ? 1500 : 5000,
+    });
 
     await page.reload();
     await expect(page.getByTestId('todo-item')).toHaveCount(1);

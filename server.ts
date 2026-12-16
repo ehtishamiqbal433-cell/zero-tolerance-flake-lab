@@ -46,6 +46,31 @@ http.createServer((req, res) => {
     }
   }
 
+  
+  if (req.method === "GET" && /^\/tenants\/[^/]+\/billing$/.test(urlPath)) {
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+    res.end(`<!DOCTYPE html>
+<html><body>
+  <h1>Tenant Billing</h1>
+  <label for="vat-input">EU VAT Number</label>
+  <input id="vat-input" type="text" />
+  <button id="calc-btn" type="button">Validate &amp; Calculate</button>
+  <div data-testid="invoice-summary"></div>
+  <div data-testid="invoice-date"></div>
+  <script>
+    document.getElementById("calc-btn").addEventListener("click", async () => {
+      const vat = document.getElementById("vat-input").value;
+      const r = await fetch("/api/external/eu-vies-check?vat=" + encodeURIComponent(vat));
+      const d = await r.json();
+      const total = (1000 * (1 + d.vatRate)).toLocaleString("en-US", { minimumFractionDigits: 2 });
+      document.querySelector("[data-testid=invoice-summary]").textContent = d.legalName + " — €" + total + " (incl. " + Math.round(d.vatRate * 100) + "% VAT)";
+      document.querySelector("[data-testid=invoice-date]").textContent = new Date().toISOString().slice(0, 10);
+    });
+  </script>
+</body></html>`);
+    return;
+  }
+
   if (req.method === 'POST' && urlPath === '/api/run') {
     const simulate = req.url?.includes('flake=true') ? 'true' : 'false';
     try {
