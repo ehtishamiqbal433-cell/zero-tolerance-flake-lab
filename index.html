@@ -68,7 +68,7 @@
       <div id="perfBar" style="background:#010409;border:1px solid #30363d;border-radius:6px;padding:0.5rem 0.75rem;margin-bottom:0.75rem;font-family:monospace;font-size:0.78rem;color:#8b949e;display:flex;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;"><span>Selected Step: <strong id="pStep" style="color:#e6edf3">-</strong></span><span>Action Duration: <strong id="pAct" style="color:#58a6ff">-</strong></span><span>Network TTFB: <strong id="pNet" style="color:#3fb950">-</strong></span><span>Recorded At: <strong id="pTime" style="color:#e3b341">-</strong></span></div>
       <div class="steps" id="steps"></div>
       <div class="split">
-        <div><small style="color:var(--muted)">DOM Snapshot</small><div class="dom" id="domBox"></div></div>
+        <div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;flex-wrap:wrap;gap:0.4rem;"><small style="color:var(--muted)">DOM Snapshot</small><div class="btns"><button class="active" id="dBefore" onclick="setDomMode('before')">Before</button><button id="dAction" onclick="setDomMode('action')">Action</button><button id="dAfter" onclick="setDomMode('after')">After</button><button id="dHtml" onclick="setDomMode('html')">HTML</button></div></div><div class="dom" id="domBox"></div></div>
         <div>
           <div class="btns" style="margin-bottom:0.5rem">
             <button class="active" id="bLog" onclick="setMode('log')">Action Log</button>
