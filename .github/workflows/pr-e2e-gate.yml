@@ -20,7 +20,7 @@ jobs:
   e2e-blocking-gate:
     name: Blocking E2E Gate
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
 
     steps:
       - name: Checkout Repository
@@ -34,12 +34,15 @@ jobs:
           node-version: '24'
           cache: 'npm'
 
-      - name: Install Dependencies & Chromium
+      - name: Install Dependencies & All Browsers
         run: |
           npm ci
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps
 
-      - name: Run Non-Quarantined E2E Gate
+      - name: Enforce ESLint Anti-Flake Rules
+        run: npm run lint:e2e
+
+      - name: Run Non-Quarantined Cross-Browser Gate
         id: run_tests
         continue-on-error: true
         env:
@@ -70,7 +73,7 @@ jobs:
         if: steps.flake_detector.outputs.quarantine_updated == 'true'
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.email "41898282+github-actions[bot]@https://github.com"
           git add quarantine/quarantine.json
           git commit -m "chore(ci): auto-quarantine flaky E2E test [skip ci]"
           git push
