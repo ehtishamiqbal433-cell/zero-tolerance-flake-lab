@@ -78,6 +78,15 @@ jobs:
           git commit -m "chore(ci): auto-quarantine flaky E2E test [skip ci]"
           git push
 
+      - name: Send Slack & Discord Quarantine Alerts
+        if: always()
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+        run: npm run flake:notify
+
       - name: Enforce Gate Exit Code
         if: steps.run_tests.outcome == 'failure'
         run: |

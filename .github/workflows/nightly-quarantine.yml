@@ -47,6 +47,15 @@ jobs:
           path: test-results/
           retention-days: 7
 
+      - name: Check 72h SLA Breaches & Send Alerts
+        if: always()
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+        run: npm run flake:notify
+
       - name: Create Graduation Pull Request if Registry Changed
         uses: peter-evans/create-pull-request@v8
         with:

@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Flake Governance Command Center</title>
+  <script src="https://jsdelivr.net"></script>
   <style>
     :root { --bg:#0d1117; --card:#161b22; --panel:#010409; --border:#30363d; --text:#e6edf3; --muted:#8b949e; --green:#2ea043; --amber:#d29922; --red:#f85149; --blue:#58a6ff; }
     * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
@@ -20,6 +21,8 @@
     .kpi strong { font-size:1.6rem; }
     .box { background:var(--card); border:1px solid var(--border); border-radius:8px; padding:1.15rem; margin-bottom:1.25rem; }
     .box h2 { margin:0 0 0.8rem 0; font-size:1.05rem; border-bottom:1px solid var(--border); padding-bottom:0.45rem; }
+    .charts { display:grid; grid-template-columns:1.4fr 1fr; gap:1rem; }
+    .chart-card { background:var(--panel); border:1px solid var(--border); border-radius:6px; padding:0.85rem; height:240px; }
     .steps { display:grid; grid-template-columns:repeat(4,1fr); gap:0.5rem; margin-bottom:0.9rem; }
     .step { background:var(--panel); border:1px solid var(--border); border-radius:6px; padding:0.6rem; cursor:pointer; }
     .step.fail { border-color:var(--red); }
@@ -27,7 +30,6 @@
     .split { display:grid; grid-template-columns:1fr 1fr; gap:0.9rem; }
     .dom { background:#fff; color:#111; border-radius:6px; padding:0.85rem; min-height:140px; }
     .term { background:var(--panel); border:1px solid var(--border); border-radius:6px; padding:0.8rem; font-family:monospace; font-size:0.8rem; white-space:pre-wrap; }
-    .wf-bar { height:10px; border-radius:4px; background:var(--blue); display:inline-block; margin-right:0.5rem; }
     table { width:100%; border-collapse:collapse; font-size:0.86rem; }
     th, td { text-align:left; padding:0.65rem; border-bottom:1px solid var(--border); }
     th { color:var(--muted); }
@@ -41,11 +43,11 @@
 <body>
   <div class="wrap">
     <header>
-      <div><h1>Flake Quarantine Command Center</h1><small style="color:var(--muted)">Live GitHub API Telemetry, SLA Monitor &amp; Trace Inspector</small></div>
+      <div><h1>Flake Quarantine Command Center</h1><small style="color:var(--muted)">Chart.js Telemetry, Slack/Discord SLA Alerts &amp; Trace Inspector</small></div>
       <div class="btns">
         <span class="chip" id="ver">v1.0.0</span>
         <button id="simBtn" onclick="toggleSim()">Preview Simulated Flake</button>
-        <a class="chip" href="https://github.com/ehtishamiqbal433-cell/zero-tolerance-flake-lab/actions" target="_blank">Actions ↗</a>
+        <a class="chip" href="https://github.com" target="_blank">Actions ↗</a>
       </div>
     </header>
     <div class="kpis">
@@ -53,6 +55,13 @@
       <div class="kpi"><small>Open Triage Issues</small><strong id="kI" style="color:var(--blue)">0</strong></div>
       <div class="kpi"><small>Remediation SLA</small><strong id="kS">72h</strong></div>
       <div class="kpi"><small>Graduation Rule</small><strong id="kG" style="color:var(--green)">10x Clean</strong></div>
+    </div>
+    <div class="box">
+      <h2>Flake-Rate &amp; Graduation Telemetry (Chart.js)</h2>
+      <div class="charts">
+        <div class="chart-card"><canvas id="trendChart"></canvas></div>
+        <div class="chart-card"><canvas id="gradChart"></canvas></div>
+      </div>
     </div>
     <div class="box">
       <h2>Visual Trace Inspector (Attempt 0 vs. Retry 1 Diff)</h2>
@@ -71,17 +80,43 @@
     </div>
     <div class="box"><h2>Live Quarantine Registry &amp; SLA Countdown</h2><div id="regBox"></div></div>
     <div class="box"><h2>Live GitHub Actions Runs &amp; Triage Issues</h2><div id="ciBox">Loading live GitHub telemetry...</div></div>
-    <footer style="text-align:center;color:var(--muted);font-size:0.84rem;padding-top:0.5rem">Built by <strong style="color:var(--text)">Ehtisham Iqbal</strong> · <a href="https://github.com/ehtishamiqbal433-cell/zero-tolerance-flake-lab" target="_blank">Repository ↗</a></footer>
+    <footer style="text-align:center;color:var(--muted);font-size:0.84rem;padding-top:0.5rem">Built by <strong style="color:var(--text)">Ehtisham Iqbal</strong> · <a href="https://github.com" target="_blank">Repository ↗</a></footer>
   </div>
   <script>
     const R = "ehtishamiqbal433-cell/zero-tolerance-flake-lab";
-    let reg = { schemaVersion:"1.0.0", slaHours:72, graduationThreshold:10, quarantinedTests:[] }, sim = false, idx = 2, mode = "log";
+    let reg = { schemaVersion:"1.0.0", slaHours:72, graduationThreshold:10, quarantinedTests:[] }, sim = false, idx = 2, mode = "log", trendChart, gradChart;
     const TRACE = [
       { n:"1. goto('./')", ms:"140ms", st:"ok", dom:"<h3 style='margin:0;color:#b83f45'>todos</h3><input placeholder='What needs to be done?'/>", log:"[0.14s] page.goto('./') -> 200 OK", net:"GET /todomvc/  [■■■■■■] 140ms (200)", fix:"Keep trailing slash on baseURL + relative './'" },
       { n:"2. fill & Enter", ms:"62ms", st:"ok", dom:"<h3 style='margin:0;color:#b83f45'>todos</h3><ul><li>Simulated Flaky State</li></ul>", log:"[0.31s] locator.fill() + press('Enter')", net:"Client state sync [■] 12ms", fix:"Use semantic getByPlaceholder() auto-waiting" },
       { n:"3. Attempt 0 Fail", ms:"1502ms", st:"fail", dom:"<div style='border:2px solid #f85149;padding:8px'><b style='color:#d1242f'>Attempt 0 Failed:</b> Expected 99, got 1</div>", log:"[1.88s] TimeoutError on Attempt 0 -> Recording trace.zip", net:"POST /api/sync [■■■■■■■■■■■■] 1502ms (503)", fix:"Replace static counts with web-first expect()" },
-      { n:"4. Retry 1 Pass", ms:"390ms", st:"ok", dom:"<div style='border:2px solid #2ea043;padding:8px;background:#dafbe1'><b style='color:#1a7f37'>Retry 1 Passed:</b> Auto-quarantined + Issue opened</div>", log:"[2.29s] Classified FLAKY -> Committed quarantine.json", net:"POST /repos/issues [■■■] 210ms (201 Created)", fix:"Isolated from PR gate until 10x clean nightly runs" }
+      { n:"4. Retry 1 Pass", ms:"390ms", st:"ok", dom:"<div style='border:2px solid #2ea043;padding:8px;background:#dafbe1'><b style='color:#1a7f37'>Retry 1 Passed:</b> Auto-quarantined + SLA Alert sent</div>", log:"[2.29s] Classified FLAKY -> Committed quarantine.json", net:"POST /webhook/slack [■■■] 185ms (200 OK)", fix:"Isolated from PR gate until 10x clean nightly runs" }
     ];
+    function drawCharts(d) {
+      if (typeof Chart === "undefined") return;
+      const activeCount = d.quarantinedTests.length;
+      const trendData = activeCount > 0 ? [0, 0, 1, 0, 0, activeCount, activeCount] :;
+      if (trendChart) trendChart.destroy();
+      trendChart = new Chart(document.getElementById("trendChart"), {
+        type: "line",
+        data: {
+          labels: ["Day -6", "Day -5", "Day -4", "Day -3", "Day -2", "Yesterday", "Today"],
+          datasets: [{ label: "Detected Flakes / Day", data: trendData, borderColor: "#58a6ff", backgroundColor: "rgba(88,166,255,0.18)", fill: true, tension: 0.35 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: "#e6edf3" } } }, scales: { x: { ticks: { color: "#8b949e" } }, y: { beginAtZero: true, ticks: { stepSize: 1, color: "#8b949e" } } } }
+      });
+
+      const labels = activeCount ? d.quarantinedTests.map(t => t.title.slice(0, 22) + "...") : ["All PR Gate Suites"];
+      const passes = activeCount ? d.quarantinedTests.map(t => t.consecutivePasses) : [d.graduationThreshold];
+      if (gradChart) gradChart.destroy();
+      gradChart = new Chart(document.getElementById("gradChart"), {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [{ label: "Clean Nightly Streak (Target: 10)", data: passes, backgroundColor: activeCount ? "#d29922" : "#2ea043", borderRadius: 6 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: "#e6edf3" } } }, scales: { x: { ticks: { color: "#8b949e" } }, y: { min: 0, max: d.graduationThreshold, ticks: { stepSize: 2, color: "#8b949e" } } } }
+      });
+    }
     function drawTrace() {
       document.getElementById("steps").innerHTML = TRACE.map((s,i)=>`<div class="step ${s.st==='fail'?'fail':''} ${i===idx?'sel':''}" onclick="idx=${i};drawTrace()"><b>${s.n}</b><br><span class="pill ${s.st==='fail'?'err':'ok'}">${s.st.toUpperCase()}</span> <small>${s.ms}</small></div>`).join("");
       document.getElementById("domBox").innerHTML = TRACE[idx].dom;
@@ -93,11 +128,12 @@
       document.getElementById("kQ").textContent = d.quarantinedTests.length;
       document.getElementById("kS").textContent = d.slaHours + "h";
       document.getElementById("kG").textContent = d.graduationThreshold + "x Clean";
+      drawCharts(d);
       const box = document.getElementById("regBox");
       if (!d.quarantinedTests.length) { box.innerHTML = "<span style='color:var(--green);font-weight:600'>✓ Zero active quarantined tests. PR gate is clear.</span>"; return; }
       box.innerHTML = "<table><thead><tr><th>Test</th><th>SLA Remaining</th><th>Issue</th><th>Graduation</th></tr></thead><tbody>" + d.quarantinedTests.map(t=>{
         const left = Math.max(0, Math.floor(((new Date(t.quarantinedAt).getTime()+d.slaHours*3600000)-Date.now())/3600000));
-        return `<tr><td><b>${t.title}</b><br><small style="color:var(--muted)">${t.file}</small></td><td><span class="pill warn">${left}h left</span></td><td><a href="https://github.com/ehtishamiqbal433-cell/zero-tolerance-flake-lab/issues/${t.issueNumber||''}" target="_blank">#${t.issueNumber||'open'} ↗</a></td><td><b>${t.consecutivePasses}/${d.graduationThreshold}</b></td></tr>`;
+        return `<tr><td><b>${t.title}</b><br><small style="color:var(--muted)">${t.file}</small></td><td><span class="pill warn">${left}h left</span></td><td><a href="https://github.com{R}/issues/${t.issueNumber||''}" target="_blank">#${t.issueNumber||'open'} ↗</a></td><td><b>${t.consecutivePasses}/${d.graduationThreshold}</b></td></tr>`;
       }).join("") + "</tbody></table>";
     }
     function toggleSim() {
@@ -109,8 +145,8 @@
       try { const r = await fetch("./quarantine/quarantine.json?t="+Date.now()); if(r.ok){ reg=await r.json(); drawReg(reg); } } catch {}
       try {
         const [runsRes, issRes] = await Promise.all([
-          fetch(`https://github.comehtishamiqbal433-cell/zero-tolerance-flake-lab/actions/runs?per_page=4`),
-          fetch(`https://github.comehtishamiqbal433-cell/zero-tolerance-flake-lab/issues?state=open&per_page=5`)
+          fetch("https://github.com" + R + "/actions/runs?per_page=4"),
+          fetch("https://github.com" + R + "/issues?state=open&per_page=5")
         ]);
         const runs = (await runsRes.json()).workflow_runs || [];
         const issues = (await issRes.json()) || [];
