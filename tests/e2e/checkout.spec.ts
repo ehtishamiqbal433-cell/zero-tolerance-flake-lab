@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 test.describe('Checkout & Filter Hydration Suite', () => {
   test('should filter active vs completed items cleanly', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('./');
     const input = page.getByPlaceholder('What needs to be done?');
     await input.fill('Task Alpha');
     await input.press('Enter');
@@ -17,7 +17,7 @@ test.describe('Checkout & Filter Hydration Suite', () => {
   });
 
   test('should persist state across reload without race condition', async ({ page }, testInfo) => {
-    await page.goto('/');
+    await page.goto('./');
     const input = page.getByPlaceholder('What needs to be done?');
     await input.fill('Simulated Flaky State');
     await input.press('Enter');
