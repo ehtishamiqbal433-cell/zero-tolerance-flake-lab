@@ -4,16 +4,47 @@ import path from 'node:path';
 import { execSync } from 'node:child_process';
 
 const PORT = Number(process.env.PORT) || 3000;
+const tenants = new Map<string, { createdAt: string }>();
 const MIME: Record<string, string> = {
   '.html': 'text/html',
   '.json': 'application/json',
   '.js': 'text/javascript',
   '.css': 'text/css',
-  '.zip': 'application/zip'
+  '.zip': 'application/zip',
 };
 
 http.createServer((req, res) => {
   const urlPath = (req.url || '/').split('?')[0];
+
+  // Internal E2E Tenant Bootstrap & Teardown API
+  if (urlPath.startsWith('/api/internal/e2e/bootstrap-tenant')) {
+    const secret = req.headers['x-e2e-secret'];
+    if (!secret) {
+      res.writeHead(401, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Missing x-e2e-secret' }));
+      return;
+    }
+
+    if (req.method === 'POST') {
+      let body = '';
+      req.on('data', (chunk) => (body += chunk));
+      req.on('end', () => {
+        const { slug } = JSON.parse(body || '{}');
+        tenants.set(slug, { createdAt: new Date().toISOString() });
+        res.writeHead(201, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: true, slug, activeTenants: tenants.size }));
+      });
+      return;
+    }
+
+    if (req.method === 'DELETE') {
+      const slug = urlPath.split('/').pop() || '';
+      tenants.delete(slug);
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: true, deleted: slug, activeTenants: tenants.size }));
+      return;
+    }
+  }
 
   if (req.method === 'POST' && urlPath === '/api/run') {
     const simulate = req.url?.includes('flake=true') ? 'true' : 'false';
@@ -34,4 +65,4 @@ http.createServer((req, res) => {
     res.writeHead(404);
     res.end('Not Found');
   }
-}).listen(PORT, () => console.log(`Live Flake Quarantine Server running at http://localhost:${PORT}`));
+}).listen(PORT, () => console.log(`Server listening on http://127.0.0.1:${PORT}`));
