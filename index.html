@@ -84,8 +84,8 @@
   </div>
   <script>
     const R = "ehtishamiqbal433-cell/zero-tolerance-flake-lab";
-    document.getElementById("actLink").href = "https://github.com/" + R + "/actions";
-    document.getElementById("repoLink").href = "https://github.com/" + R;
+    document.getElementById("actLink").href = "https://github.com" + R + "/actions";
+    document.getElementById("repoLink").href = "https://github.com" + R;
     let reg = { schemaVersion:"1.0.0", slaHours:72, graduationThreshold:10, quarantinedTests:[] }, sim = false, idx = 2, mode = "log", tc, gc;
     const TRACE = [
       { n:"1. goto('./')", ms:"140ms", st:"ok", dom:"<h3 style='margin:0;color:#b83f45'>todos</h3><input placeholder='What needs to be done?'/>", log:"[0.14s] page.goto('./') -> 200 OK", net:"GET /todomvc/  [■■■■■■] 140ms (200)", fix:"Keep trailing slash on baseURL + relative './'" },
@@ -96,10 +96,12 @@
     function drawCharts(d) {
       if (typeof Chart === "undefined") return;
       const n = d.quarantinedTests.length;
+      const zeroArr = new Array(7).fill(0);
+      const trendArr = n ? [0,0,1,0,0,n,n] : zeroArr;
       if (tc) tc.destroy();
       tc = new Chart(document.getElementById("trendChart"), {
         type: "line",
-        data: { labels: ["D-6","D-5","D-4","D-3","D-2","Yest","Today"], datasets: [{ label: "Detected Flakes / Day", data: n ? [0,0,1,0,0,n,n] :, borderColor: "#58a6ff", backgroundColor: "rgba(88,166,255,0.18)", fill: true, tension: 0.35 }] },
+        data: { labels: ["D-6","D-5","D-4","D-3","D-2","Yest","Today"], datasets: [{ label: "Detected Flakes / Day", data: trendArr, borderColor: "#58a6ff", backgroundColor: "rgba(88,166,255,0.18)", fill: true, tension: 0.35 }] },
         options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: "#e6edf3" } } }, scales: { x: { ticks: { color: "#8b949e" } }, y: { beginAtZero: true, ticks: { stepSize: 1, color: "#8b949e" } } } }
       });
       if (gc) gc.destroy();
