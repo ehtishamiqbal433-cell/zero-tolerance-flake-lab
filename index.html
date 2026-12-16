@@ -5,146 +5,100 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Zero-Tolerance Flake Quarantine Dashboard</title>
   <style>
-    :root {
-      --bg: #0d1117;
-      --card: #161b22;
-      --border: #30363d;
-      --text: #e6edf3;
-      --muted: #8b949e;
-      --green: #2ea043;
-      --amber: #d29922;
-      --red: #f85149;
-      --blue: #58a6ff;
-    }
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: var(--bg); color: var(--text); margin: 0; padding: 2rem; line-height: 1.5; }
-    .container { max-width: 1050px; margin: 0 auto; }
-    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem; }
-    h1 { margin: 0; font-size: 1.5rem; }
-    .badge { padding: 0.25rem 0.65rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; border: 1px solid var(--border); background: var(--card); }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
-    .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 1.1rem; }
-    .stat-label { color: var(--muted); font-size: 0.85rem; }
-    .stat-value { font-size: 1.75rem; font-weight: 700; margin-top: 0.25rem; }
-    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 1.25rem; margin-bottom: 1.5rem; }
-    .panel h2 { margin-top: 0; font-size: 1.15rem; border-bottom: 1px solid var(--border); padding-bottom: 0.6rem; }
-    .pipeline { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; font-size: 0.9rem; }
-    .step { background: #21262d; border: 1px solid var(--border); padding: 0.6rem 0.9rem; border-radius: 6px; }
-    .arrow { color: var(--blue); font-weight: bold; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-    th, td { text-align: left; padding: 0.75rem; border-bottom: 1px solid var(--border); }
-    th { color: var(--muted); font-weight: 600; }
-    .progress-bg { background: #21262d; border-radius: 999px; height: 8px; width: 120px; overflow: hidden; display: inline-block; vertical-align: middle; margin-right: 0.5rem; }
-    .progress-fill { background: var(--green); height: 100%; }
-    a { color: var(--blue); text-decoration: none; }
-    a:hover { text-decoration: underline; }
-    .empty { color: var(--green); font-weight: 600; padding: 1rem 0; }
+    :root { --bg:#0d1117; --card:#161b22; --border:#30363d; --text:#e6edf3; --muted:#8b949e; --green:#2ea043; --amber:#d29922; --red:#f85149; --blue:#58a6ff; }
+    * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+    body { background:var(--bg); color:var(--text); margin:0; padding:2rem; line-height:1.5; }
+    .container { max-width:1100px; margin:0 auto; }
+    header { display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:1rem; margin-bottom:1.5rem; flex-wrap:wrap; gap:1rem; }
+    h1 { margin:0; font-size:1.5rem; }
+    .actions { display:flex; gap:0.6rem; flex-wrap:wrap; align-items:center; }
+    .badge, button { padding:0.35rem 0.75rem; border-radius:999px; font-size:0.82rem; font-weight:600; border:1px solid var(--border); background:var(--card); color:var(--text); cursor:pointer; text-decoration:none; }
+    button.active { background:rgba(31,111,235,0.2); border-color:var(--blue); color:var(--blue); }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:1rem; margin-bottom:1.5rem; }
+    .stat { background:var(--card); border:1px solid var(--border); border-radius:8px; padding:1rem; }
+    .label { color:var(--muted); font-size:0.85rem; }
+    .val { font-size:1.7rem; font-weight:700; margin-top:0.2rem; }
+    .panel { background:var(--card); border:1px solid var(--border); border-radius:8px; padding:1.2rem; margin-bottom:1.5rem; }
+    .panel h2 { margin:0 0 0.8rem 0; font-size:1.1rem; border-bottom:1px solid var(--border); padding-bottom:0.5rem; }
+    table { width:100%; border-collapse:collapse; font-size:0.88rem; }
+    th, td { text-align:left; padding:0.7rem; border-bottom:1px solid var(--border); }
+    th { color:var(--muted); }
+    .bar { background:#21262d; border-radius:999px; height:8px; width:100px; overflow:hidden; display:inline-block; margin-right:0.5rem; }
+    .fill { background:var(--green); height:100%; }
+    .pill { padding:0.15rem 0.5rem; border-radius:4px; font-size:0.78rem; font-weight:600; }
+    .ok { background:rgba(46,160,67,0.15); color:#3fb950; }
+    .warn { background:rgba(210,153,34,0.15); color:#e3b341; }
+    code { background:#21262d; padding:0.15rem 0.35rem; border-radius:4px; font-size:0.82rem; }
+    a { color:var(--blue); text-decoration:none; }
+    input { background:#0d1117; border:1px solid var(--border); color:var(--text); padding:0.4rem 0.7rem; border-radius:6px; width:260px; margin-bottom:0.8rem; }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
-      <div>
-        <h1>Zero-Tolerance Flake Quarantine</h1>
-        <div style="color: var(--muted); font-size: 0.9rem;">Live CI Governance Registry & Trace Viewer Triage Portal</div>
-      </div>
-      <div>
-        <span class="badge" id="schema-badge">Schema: Loading...</span>
-        <a class="badge" href="https://playwright.dev" target="_blank" rel="noopener">Open Playwright Trace Viewer ↗</a>
+      <div><h1>Zero-Tolerance Flake Quarantine</h1><div style="color:var(--muted);font-size:0.9rem">Live CI Governance Registry &amp; Playwright Trace Triage</div></div>
+      <div class="actions">
+        <span class="badge" id="schema">Schema v1.0.0</span>
+        <button id="demo-btn" onclick="toggleDemo()">Preview Simulated Flake</button>
+        <a class="badge" href="https://github.com" target="_blank">Actions ↗</a>
+        <a class="badge" href="https://playwright.dev" target="_blank">Trace Viewer ↗</a>
       </div>
     </header>
-
     <div class="grid">
-      <div class="stat-card">
-        <div class="stat-label">Active Quarantined Tests</div>
-        <div class="stat-value" id="quarantine-count" style="color: var(--amber);">-</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Remediation SLA</div>
-        <div class="stat-value" id="sla-hours">-</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Graduation Threshold</div>
-        <div class="stat-value" id="grad-threshold" style="color: var(--green);">-</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">PR Retry Policy</div>
-        <div class="stat-value">1 Retry + Trace</div>
-      </div>
+      <div class="stat"><div class="label">Active Quarantined Tests</div><div class="val" id="q-count" style="color:var(--amber)">0</div></div>
+      <div class="stat"><div class="label">Remediation SLA</div><div class="val" id="sla">72h</div></div>
+      <div class="stat"><div class="label">Graduation Threshold</div><div class="val" id="grad" style="color:var(--green)">10x Clean</div></div>
+      <div class="stat"><div class="label">Gate Policy</div><div class="val" style="font-size:1.25rem;padding-top:0.35rem">retries: 1 + Trace</div></div>
     </div>
-
-    <div class="panel">
-      <h2>Dual-Lane Enforcement Pipeline</h2>
-      <div class="pipeline">
-        <div class="step">1. PR Gate (<code>retries: 1</code>)</div>
-        <div class="arrow">→</div>
-        <div class="step">2. Attempt 0 Fails &amp; Retry 1 Passes</div>
-        <div class="arrow">→</div>
-        <div class="step">3. <code>trace.zip</code> + Auto-Issue + <code>quarantine.json</code></div>
-        <div class="arrow">→</div>
-        <div class="step">4. Nightly 10x Zero-Retry Graduation PR</div>
-      </div>
-    </div>
-
     <div class="panel">
       <h2>Live Quarantine Registry (<code>quarantine/quarantine.json</code>)</h2>
-      <div id="table-container">Loading registry...</div>
+      <div id="reg-box"></div>
+    </div>
+    <div class="panel">
+      <h2>Playwright Trace Viewer Triage Matrix</h2>
+      <input id="search" placeholder="Filter symptom or fix..." oninput="renderTriage()" />
+      <table><thead><tr><th>Symptom</th><th>Trace Tab</th><th>Anti-Pattern</th><th>Deterministic Fix</th></tr></thead><tbody id="t-body"></tbody></table>
     </div>
   </div>
-
   <script>
-    async function loadRegistry() {
-      try {
-        const res = await fetch('./quarantine/quarantine.json?t=' + Date.now());
-        const data = await res.json();
-
-        document.getElementById('schema-badge').textContent = `Schema v${data.schemaVersion}`;
-        document.getElementById('quarantine-count').textContent = data.quarantinedTests.length;
-        document.getElementById('sla-hours').textContent = `${data.slaHours}h`;
-        document.getElementById('grad-threshold').textContent = `${data.graduationThreshold}x Clean`;
-
-        const container = document.getElementById('table-container');
-        if (data.quarantinedTests.length === 0) {
-          container.innerHTML = '<div class="empty">✓ Zero tests currently quarantined. All E2E suites are healthy on the main PR gate.</div>';
-          return;
-        }
-
-        const rows = data.quarantinedTests.map(t => {
-          const pct = Math.min(100, Math.round((t.consecutivePasses / data.graduationThreshold) * 100));
-          const issueLink = t.issueNumber
-            ? `<a href="https://github.com/ehtishamiqbal433-cell/zero-tolerance-flake-lab/issues/${t.issueNumber}" target="_blank">#${t.issueNumber}</a>`
-            : 'Pending';
-          return `
-            <tr>
-              <td><strong>${t.title}</strong><br><span style="color:var(--muted);font-size:0.8rem;">${t.file}</span></td>
-              <td>${new Date(t.quarantinedAt).toLocaleString()}</td>
-              <td>${issueLink}</td>
-              <td>
-                <div class="progress-bg"><div class="progress-fill" style="width:${pct}%"></div></div>
-                ${t.consecutivePasses}/${data.graduationThreshold}
-              </td>
-            </tr>
-          `;
-        }).join('');
-
-        container.innerHTML = `
-          <table>
-            <thead>
-              <tr>
-                <th>Quarantined Test</th>
-                <th>Quarantined At</th>
-                <th>Triage Issue</th>
-                <th>Graduation Streak</th>
-              </tr>
-            </thead>
-            <tbody>${rows}</tbody>
-          </table>
-        `;
-      } catch (err) {
-        document.getElementById('table-container').textContent = 'Unable to load quarantine/quarantine.json: ' + err.message;
-      }
+    const REPO = "ehtishamiqbal433-cell/zero-tolerance-flake-lab";
+    let live = { schemaVersion:"1.0.0", slaHours:72, graduationThreshold:10, quarantinedTests:[] }, demo = false;
+    const TIPS = [
+      ["Detached/covered element", "Actionability Log", "click({ force: true })", "getByRole() + toBeVisible()"],
+      ["Hydration/API race", "Network Waterfall", "waitForTimeout(2000)", "expect(locator).toHaveText()"],
+      ["Transient HTTP 502/503", "Network Status", "Live external APIs", "page.route() JSON stub"],
+      ["Parallel worker collision", "Console + Storage", "Shared test user", "Per-worker storageState"]
+    ];
+    function renderReg(d) {
+      document.getElementById("schema").textContent = "Schema v" + d.schemaVersion;
+      document.getElementById("q-count").textContent = d.quarantinedTests.length;
+      document.getElementById("sla").textContent = d.slaHours + "h";
+      document.getElementById("grad").textContent = d.graduationThreshold + "x Clean";
+      const box = document.getElementById("reg-box");
+      if (!d.quarantinedTests.length) { box.innerHTML = "<div style='color:var(--green);font-weight:600'>✓ Zero tests quarantined. All suites healthy on main PR gate.</div>"; return; }
+      box.innerHTML = "<table><thead><tr><th>Test</th><th>SLA</th><th>Issue</th><th>Graduation</th></tr></thead><tbody>" + d.quarantinedTests.map(t => {
+        const hrs = Math.max(0, Math.floor(((new Date(t.quarantinedAt).getTime() + d.slaHours*3600000) - Date.now())/3600000));
+        const pct = Math.min(100, Math.round((t.consecutivePasses/d.graduationThreshold)*100));
+        const iss = t.issueNumber ? `<a href="https://github.com{REPO}/issues/${t.issueNumber}" target="_blank">#${t.issueNumber} ↗</a>` : "Pending";
+        return `<tr><td><strong>${t.title}</strong><br><small style="color:var(--muted)">${t.file}</small></td><td><span class="pill warn">${hrs}h left</span></td><td>${iss}</td><td><div class="bar"><div class="fill" style="width:${pct}%"></div></div>${t.consecutivePasses}/${d.graduationThreshold}</td></tr>`;
+      }).join("") + "</tbody></table>";
     }
-    loadRegistry();
+    function toggleDemo() {
+      demo = !demo; const b = document.getElementById("demo-btn"); b.classList.toggle("active", demo);
+      b.textContent = demo ? "Exit Preview" : "Preview Simulated Flake";
+      renderReg(demo ? { schemaVersion:"1.0.0", slaHours:72, graduationThreshold:10, quarantinedTests:[{ title:"should persist state across reload without race condition", file:"tests/e2e/checkout.spec.ts", quarantinedAt:new Date(Date.now()-50400000).toISOString(), issueNumber:1, consecutivePasses:7 }] } : live);
+    }
+    function renderTriage() {
+      const q = document.getElementById("search").value.toLowerCase();
+      document.getElementById("t-body").innerHTML = TIPS.filter(r => r.join(" ").toLowerCase().includes(q))
+        .map(r => `<tr><td><strong>${r[0]}</strong></td><td><span class="pill ok">${r[1]}</span></td><td><code>${r[2]}</code></td><td><code>${r[3]}</code></td></tr>`).join("");
+    }
+    (async () => {
+      renderTriage(); renderReg(live);
+      for (const u of ["./quarantine/quarantine.json?t="+Date.now(), `https://githubusercontent.com{REPO}/main/quarantine/quarantine.json?t=${Date.now()}`]) {
+        try { const r = await fetch(u); if (r.ok) { live = await r.json(); renderReg(live); break; } } catch {}
+      }
+    })();
   </script>
 </body>
 </html>
