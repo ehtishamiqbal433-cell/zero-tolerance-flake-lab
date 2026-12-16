@@ -28,7 +28,7 @@ jobs:
       - name: Install Dependencies & Chromium
         run: |
           npm ci
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps
 
       - name: Run Quarantined Tests (Zero Retries Allowed for Graduation)
         continue-on-error: true
