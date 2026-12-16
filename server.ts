@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 const MIME: Record<string, string> = {
   '.html': 'text/html',
   '.json': 'application/json',
