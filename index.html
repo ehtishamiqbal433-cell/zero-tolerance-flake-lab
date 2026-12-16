@@ -45,7 +45,7 @@
       <div class="btns">
         <span class="chip" id="ver">v1.0.0</span>
         <button id="simBtn" onclick="toggleSim()">Preview Simulated Flake</button>
-        <a class="chip" href="https://github.com" target="_blank">Actions ↗</a>
+        <a class="chip" href="https://github.com/ehtishamiqbal433-cell/zero-tolerance-flake-lab/actions" target="_blank">Actions ↗</a>
       </div>
     </header>
     <div class="kpis">
@@ -71,7 +71,7 @@
     </div>
     <div class="box"><h2>Live Quarantine Registry &amp; SLA Countdown</h2><div id="regBox"></div></div>
     <div class="box"><h2>Live GitHub Actions Runs &amp; Triage Issues</h2><div id="ciBox">Loading live GitHub telemetry...</div></div>
-    <footer style="text-align:center;color:var(--muted);font-size:0.84rem;padding-top:0.5rem">Built by <strong style="color:var(--text)">Ehtisham Iqbal</strong> · <a href="https://github.com" target="_blank">Repository ↗</a></footer>
+    <footer style="text-align:center;color:var(--muted);font-size:0.84rem;padding-top:0.5rem">Built by <strong style="color:var(--text)">Ehtisham Iqbal</strong> · <a href="https://github.com/ehtishamiqbal433-cell/zero-tolerance-flake-lab" target="_blank">Repository ↗</a></footer>
   </div>
   <script>
     const R = "ehtishamiqbal433-cell/zero-tolerance-flake-lab";
@@ -97,7 +97,7 @@
       if (!d.quarantinedTests.length) { box.innerHTML = "<span style='color:var(--green);font-weight:600'>✓ Zero active quarantined tests. PR gate is clear.</span>"; return; }
       box.innerHTML = "<table><thead><tr><th>Test</th><th>SLA Remaining</th><th>Issue</th><th>Graduation</th></tr></thead><tbody>" + d.quarantinedTests.map(t=>{
         const left = Math.max(0, Math.floor(((new Date(t.quarantinedAt).getTime()+d.slaHours*3600000)-Date.now())/3600000));
-        return `<tr><td><b>${t.title}</b><br><small style="color:var(--muted)">${t.file}</small></td><td><span class="pill warn">${left}h left</span></td><td><a href="https://github.com{R}/issues/${t.issueNumber||''}" target="_blank">#${t.issueNumber||'open'} ↗</a></td><td><b>${t.consecutivePasses}/${d.graduationThreshold}</b></td></tr>`;
+        return `<tr><td><b>${t.title}</b><br><small style="color:var(--muted)">${t.file}</small></td><td><span class="pill warn">${left}h left</span></td><td><a href="https://github.com/ehtishamiqbal433-cell/zero-tolerance-flake-lab/issues/${t.issueNumber||''}" target="_blank">#${t.issueNumber||'open'} ↗</a></td><td><b>${t.consecutivePasses}/${d.graduationThreshold}</b></td></tr>`;
       }).join("") + "</tbody></table>";
     }
     function toggleSim() {
@@ -109,8 +109,8 @@
       try { const r = await fetch("./quarantine/quarantine.json?t="+Date.now()); if(r.ok){ reg=await r.json(); drawReg(reg); } } catch {}
       try {
         const [runsRes, issRes] = await Promise.all([
-          fetch(`https://github.com{R}/actions/runs?per_page=4`),
-          fetch(`https://github.com{R}/issues?state=open&per_page=5`)
+          fetch(`https://github.comehtishamiqbal433-cell/zero-tolerance-flake-lab/actions/runs?per_page=4`),
+          fetch(`https://github.comehtishamiqbal433-cell/zero-tolerance-flake-lab/issues?state=open&per_page=5`)
         ]);
         const runs = (await runsRes.json()).workflow_runs || [];
         const issues = (await issRes.json()) || [];
