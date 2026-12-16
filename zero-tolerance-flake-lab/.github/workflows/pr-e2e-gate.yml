@@ -1,0 +1,82 @@
+name: PR E2E Gate & Zero-Tolerance Flake Quarantine
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      simulate_flake:
+        description: 'Trigger simulated flake on attempt 0 to test quarantine pipeline'
+        required: false
+        default: 'false'
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  e2e-blocking-gate:
+    name: Blocking E2E Gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install Dependencies & Chromium
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Run Non-Quarantined E2E Gate
+        id: run_tests
+        continue-on-error: true
+        env:
+          CI: 'true'
+          SIMULATE_FLAKE: ${{ github.event.inputs.simulate_flake || 'false' }}
+        run: npm run test:gate
+
+      - name: Detect Flakes, Update Registry & Open Triage Issues
+        id: flake_detector
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+        run: npm run flake:detect
+
+      - name: Upload Trace Archives & JSON Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-traces-${{ github.run_id }}
+          path: |
+            test-results/
+            playwright-report/
+          retention-days: 14
+
+      - name: Commit Updated Quarantine Registry
+        if: steps.flake_detector.outputs.quarantine_updated == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add quarantine/quarantine.json
+          git commit -m "chore(ci): auto-quarantine flaky E2E test [skip ci]"
+          git push
+
+      - name: Enforce Gate Exit Code
+        if: steps.run_tests.outcome == 'failure'
+        run: |
+          echo "Deterministic E2E failure detected. Blocking merge."
+          exit 1

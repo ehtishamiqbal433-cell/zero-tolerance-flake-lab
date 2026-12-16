@@ -1,0 +1,6 @@
+{
+  "schemaVersion": "1.0.0",
+  "slaHours": 72,
+  "graduationThreshold": 10,
+  "quarantinedTests": []
+}
