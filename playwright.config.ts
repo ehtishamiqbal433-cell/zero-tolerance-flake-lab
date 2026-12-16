@@ -13,7 +13,7 @@ export default defineConfig({
     ['html', { outputFolder: 'playwright-report', open: 'never' }],
   ],
   use: {
-    baseURL: process.env.BASE_URL || 'https://demo.playwright.dev/todomvc',
+    baseURL: process.env.BASE_URL || 'https://demo.playwright.dev/todomvc/',
     // Captures full trace.zip ONLY when attempt 0 fails and attempt 1 runs
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
