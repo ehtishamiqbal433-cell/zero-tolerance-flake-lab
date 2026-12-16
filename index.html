@@ -5,21 +5,29 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Zero-Tolerance Flake Quarantine Dashboard</title>
   <style>
-    :root { --bg:#0d1117; --card:#161b22; --border:#30363d; --text:#e6edf3; --muted:#8b949e; --green:#2ea043; --amber:#d29922; --red:#f85149; --blue:#58a6ff; }
+    :root { --bg:#0d1117; --card:#161b22; --panel:#010409; --border:#30363d; --text:#e6edf3; --muted:#8b949e; --green:#2ea043; --amber:#d29922; --red:#f85149; --blue:#58a6ff; }
     * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
-    body { background:var(--bg); color:var(--text); margin:0; padding:2rem; line-height:1.5; }
-    .container { max-width:1100px; margin:0 auto; }
+    body { background:var(--bg); color:var(--text); margin:0; padding:1.5rem; line-height:1.5; }
+    .container { max-width:1140px; margin:0 auto; }
     header { display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:1rem; margin-bottom:1.5rem; flex-wrap:wrap; gap:1rem; }
     h1 { margin:0; font-size:1.5rem; }
     .actions { display:flex; gap:0.6rem; flex-wrap:wrap; align-items:center; }
     .badge, button { padding:0.35rem 0.75rem; border-radius:999px; font-size:0.82rem; font-weight:600; border:1px solid var(--border); background:var(--card); color:var(--text); cursor:pointer; text-decoration:none; }
-    button.active { background:rgba(31,111,235,0.2); border-color:var(--blue); color:var(--blue); }
+    button.active, .tab-btn.active { background:rgba(31,111,235,0.22); border-color:var(--blue); color:var(--blue); }
     .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:1rem; margin-bottom:1.5rem; }
     .stat { background:var(--card); border:1px solid var(--border); border-radius:8px; padding:1rem; }
     .label { color:var(--muted); font-size:0.85rem; }
     .val { font-size:1.7rem; font-weight:700; margin-top:0.2rem; }
     .panel { background:var(--card); border:1px solid var(--border); border-radius:8px; padding:1.2rem; margin-bottom:1.5rem; }
     .panel h2 { margin:0 0 0.8rem 0; font-size:1.1rem; border-bottom:1px solid var(--border); padding-bottom:0.5rem; }
+    .timeline { display:grid; grid-template-columns:repeat(4,1fr); gap:0.5rem; margin-bottom:1rem; }
+    .step-card { background:var(--panel); border:1px solid var(--border); border-radius:6px; padding:0.65rem; cursor:pointer; text-align:left; }
+    .step-card.fail { border-color:var(--red); background:rgba(248,81,73,0.1); }
+    .step-card.selected { outline:2px solid var(--blue); }
+    .trace-grid { display:grid; grid-template-columns:1.2fr 1fr; gap:1rem; }
+    .viewport { background:#ffffff; color:#111; border-radius:6px; padding:1rem; border:2px solid var(--border); min-height:175px; }
+    .log-box { background:var(--panel); border:1px solid var(--border); border-radius:6px; padding:0.85rem; font-family:monospace; font-size:0.8rem; white-space:pre-wrap; }
+    .tabs { display:flex; gap:0.4rem; margin-bottom:0.6rem; }
     table { width:100%; border-collapse:collapse; font-size:0.88rem; }
     th, td { text-align:left; padding:0.7rem; border-bottom:1px solid var(--border); }
     th { color:var(--muted); }
@@ -28,54 +36,89 @@
     .pill { padding:0.15rem 0.5rem; border-radius:4px; font-size:0.78rem; font-weight:600; }
     .ok { background:rgba(46,160,67,0.15); color:#3fb950; }
     .warn { background:rgba(210,153,34,0.15); color:#e3b341; }
+    .err { background:rgba(248,81,73,0.15); color:#ff7b72; }
     code { background:#21262d; padding:0.15rem 0.35rem; border-radius:4px; font-size:0.82rem; }
     a { color:var(--blue); text-decoration:none; }
-    input { background:#0d1117; border:1px solid var(--border); color:var(--text); padding:0.4rem 0.7rem; border-radius:6px; width:260px; margin-bottom:0.8rem; }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
-      <div><h1>Zero-Tolerance Flake Quarantine</h1><div style="color:var(--muted);font-size:0.9rem">Live CI Governance Registry &amp; Playwright Trace Triage</div></div>
+      <div><h1>Zero-Tolerance Flake Quarantine</h1><div style="color:var(--muted);font-size:0.9rem">Live CI Governance Registry &amp; Visual Playwright Trace Inspector</div></div>
       <div class="actions">
         <span class="badge" id="schema">Schema v1.0.0</span>
         <button id="demo-btn" onclick="toggleDemo()">Preview Simulated Flake</button>
-        <a class="badge" href="https://github.com" target="_blank">Actions ↗</a>
-        <a class="badge" href="https://playwright.dev" target="_blank">Trace Viewer ↗</a>
+        <a class="badge" href="https://github.com" target="_blank">GitHub Actions ↗</a>
       </div>
     </header>
+
     <div class="grid">
       <div class="stat"><div class="label">Active Quarantined Tests</div><div class="val" id="q-count" style="color:var(--amber)">0</div></div>
       <div class="stat"><div class="label">Remediation SLA</div><div class="val" id="sla">72h</div></div>
       <div class="stat"><div class="label">Graduation Threshold</div><div class="val" id="grad" style="color:var(--green)">10x Clean</div></div>
       <div class="stat"><div class="label">Gate Policy</div><div class="val" style="font-size:1.25rem;padding-top:0.35rem">retries: 1 + Trace</div></div>
     </div>
+
+    <div class="panel">
+      <h2>Visual Playwright Trace Inspector (<code>trace.zip</code> Attempt 0 vs. Retry 1)</h2>
+      <div class="timeline" id="timeline"></div>
+      <div class="trace-grid">
+        <div>
+          <div style="font-size:0.8rem;color:var(--muted);margin-bottom:0.4rem">DOM Snapshot Preview (Before / Action / After)</div>
+          <div class="viewport" id="dom-view"></div>
+        </div>
+        <div>
+          <div class="tabs">
+            <button class="tab-btn active" id="tab-log" onclick="setTab('log')">Actionability Log</button>
+            <button class="tab-btn" id="tab-net" onclick="setTab('net')">Network Waterfall</button>
+            <button class="tab-btn" id="tab-fix" onclick="setTab('fix')">Root-Cause Fix</button>
+          </div>
+          <div class="log-box" id="inspector-log"></div>
+        </div>
+      </div>
+    </div>
+
     <div class="panel">
       <h2>Live Quarantine Registry (<code>quarantine/quarantine.json</code>)</h2>
       <div id="reg-box"></div>
     </div>
-    <div class="panel">
-      <h2>Playwright Trace Viewer Triage Matrix</h2>
-      <input id="search" placeholder="Filter symptom or fix..." oninput="renderTriage()" />
-      <table><thead><tr><th>Symptom</th><th>Trace Tab</th><th>Anti-Pattern</th><th>Deterministic Fix</th></tr></thead><tbody id="t-body"></tbody></table>
-    </div>
   </div>
   <script>
     const REPO = "ehtishamiqbal433-cell/zero-tolerance-flake-lab";
-    let live = { schemaVersion:"1.0.0", slaHours:72, graduationThreshold:10, quarantinedTests:[] }, demo = false;
-    const TIPS = [
-      ["Detached/covered element", "Actionability Log", "click({ force: true })", "getByRole() + toBeVisible()"],
-      ["Hydration/API race", "Network Waterfall", "waitForTimeout(2000)", "expect(locator).toHaveText()"],
-      ["Transient HTTP 502/503", "Network Status", "Live external APIs", "page.route() JSON stub"],
-      ["Parallel worker collision", "Console + Storage", "Shared test user", "Per-worker storageState"]
+    let live = { schemaVersion:"1.0.0", slaHours:72, graduationThreshold:10, quarantinedTests:[] }, demo = false, stepIdx = 2, activeTab = "log";
+
+    const STEPS = [
+      { name:"1. page.goto('./')", ms:"142ms", status:"ok", dom:"<h1 style='color:#b83f45;margin:0'>todos</h1><input placeholder='What needs to be done?' style='padding:6px;width:100%'/>", log:"[00:00.14] navigating to https://playwright.dev[00:00.28] DOMContentLoaded & hydration complete", net:"GET /todomvc/ 200 OK (142ms)\nGET /assets/index.js 200 OK (38ms)", fix:"Deterministic navigation using baseURL trailing slash + relative './'." },
+      { name:"2. input.fill & Enter", ms:"64ms", status:"ok", dom:"<h1 style='color:#b83f45;margin:0'>todos</h1><ul style='padding-left:18px'><li>Simulated Flaky State</li></ul>", log:"[00:00.31] locator.fill('Simulated Flaky State')\n[00:00.35] locator.press('Enter') -> localStorage synced", net:"No network requests (client-side React state)", fix:"Web-first user-facing locator getByPlaceholder() auto-waits for actionability." },
+      { name:"3. Attempt 0 Assertion", ms:"1504ms", status:"fail", dom:"<div style='border:2px dashed #f85149;padding:8px'><strong style='color:#d1242f'>ASSERTION FAILED (Attempt 0)</strong><br>Expected count: 99 | Received count: 1</div>", log:"[00:00.38] expect(getByTestId('todo-item')).toHaveCount(99)\n[00:01.88] TimeoutError: Expected 99, received 1\n[00:01.89] Triggering Retry 1 & recording trace.zip...", net:"POST /api/sync 503 Service Unavailable (simulated race)", fix:"Replace static assumptions with auto-retrying expect(locator).toHaveCount(1)." },
+      { name:"4. Retry 1 -> Quarantined", ms:"412ms", status:"ok", dom:"<div style='border:2px solid #2ea043;padding:8px;background:#dafbe1'><strong style='color:#1a7f37'>RETRY 1 PASSED -> AUTO-QUARANTINED</strong><br>Logged to quarantine.json + 72h Issue opened</div>", log:"[00:02.01] Retry 1 passed! Status classified as: FLAKY\n[00:02.30] Committed to quarantine/quarantine.json [skip ci]", net:"GET /todomvc/ 200 OK (cached)\nPOST https://github.com 201 Created", fix:"Test isolated from PR gate until 10 consecutive clean nightly runs." }
     ];
+
+    function renderTrace() {
+      document.getElementById("timeline").innerHTML = STEPS.map((s, i) =>
+        `<div class="step-card ${s.status==='fail'?'fail':''} ${i===stepIdx?'selected':''}" onclick="stepIdx=${i};renderTrace()">
+          <div style="font-weight:700;font-size:0.84rem">${s.name}</div>
+          <div style="margin-top:0.25rem"><span class="pill ${s.status==='fail'?'err':'ok'}">${s.status.toUpperCase()}</span> <small style="color:var(--muted)">${s.ms}</small></div>
+        </div>`
+      ).join("");
+      const cur = STEPS[stepIdx];
+      document.getElementById("dom-view").innerHTML = cur.dom;
+      document.getElementById("inspector-log").textContent = cur[activeTab];
+    }
+
+    function setTab(t) {
+      activeTab = t;
+      ["log","net","fix"].forEach(k => document.getElementById("tab-"+k).classList.toggle("active", k===t));
+      renderTrace();
+    }
+
     function renderReg(d) {
       document.getElementById("schema").textContent = "Schema v" + d.schemaVersion;
       document.getElementById("q-count").textContent = d.quarantinedTests.length;
       document.getElementById("sla").textContent = d.slaHours + "h";
       document.getElementById("grad").textContent = d.graduationThreshold + "x Clean";
       const box = document.getElementById("reg-box");
-      if (!d.quarantinedTests.length) { box.innerHTML = "<div style='color:var(--green);font-weight:600'>✓ Zero tests quarantined. All suites healthy on main PR gate.</div>"; return; }
+      if (!d.quarantinedTests.length) { box.innerHTML = "<div style='color:var(--green);font-weight:600'>✓ Zero tests currently quarantined. All suites healthy on main PR gate.</div>"; return; }
       box.innerHTML = "<table><thead><tr><th>Test</th><th>SLA</th><th>Issue</th><th>Graduation</th></tr></thead><tbody>" + d.quarantinedTests.map(t => {
         const hrs = Math.max(0, Math.floor(((new Date(t.quarantinedAt).getTime() + d.slaHours*3600000) - Date.now())/3600000));
         const pct = Math.min(100, Math.round((t.consecutivePasses/d.graduationThreshold)*100));
@@ -83,18 +126,15 @@
         return `<tr><td><strong>${t.title}</strong><br><small style="color:var(--muted)">${t.file}</small></td><td><span class="pill warn">${hrs}h left</span></td><td>${iss}</td><td><div class="bar"><div class="fill" style="width:${pct}%"></div></div>${t.consecutivePasses}/${d.graduationThreshold}</td></tr>`;
       }).join("") + "</tbody></table>";
     }
+
     function toggleDemo() {
       demo = !demo; const b = document.getElementById("demo-btn"); b.classList.toggle("active", demo);
       b.textContent = demo ? "Exit Preview" : "Preview Simulated Flake";
       renderReg(demo ? { schemaVersion:"1.0.0", slaHours:72, graduationThreshold:10, quarantinedTests:[{ title:"should persist state across reload without race condition", file:"tests/e2e/checkout.spec.ts", quarantinedAt:new Date(Date.now()-50400000).toISOString(), issueNumber:1, consecutivePasses:7 }] } : live);
     }
-    function renderTriage() {
-      const q = document.getElementById("search").value.toLowerCase();
-      document.getElementById("t-body").innerHTML = TIPS.filter(r => r.join(" ").toLowerCase().includes(q))
-        .map(r => `<tr><td><strong>${r[0]}</strong></td><td><span class="pill ok">${r[1]}</span></td><td><code>${r[2]}</code></td><td><code>${r[3]}</code></td></tr>`).join("");
-    }
+
     (async () => {
-      renderTriage(); renderReg(live);
+      renderTrace(); renderReg(live);
       for (const u of ["./quarantine/quarantine.json?t="+Date.now(), `https://githubusercontent.com{REPO}/main/quarantine/quarantine.json?t=${Date.now()}`]) {
         try { const r = await fetch(u); if (r.ok) { live = await r.json(); renderReg(live); break; } } catch {}
       }
