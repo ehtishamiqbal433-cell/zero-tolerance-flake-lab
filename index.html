@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zero-Tolerance Flake Quarantine Dashboard</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --card: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --green: #2ea043;
+      --amber: #d29922;
+      --red: #f85149;
+      --blue: #58a6ff;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); margin: 0; padding: 2rem; line-height: 1.5; }
+    .container { max-width: 1050px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem; }
+    h1 { margin: 0; font-size: 1.5rem; }
+    .badge { padding: 0.25rem 0.65rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; border: 1px solid var(--border); background: var(--card); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+    .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 1.1rem; }
+    .stat-label { color: var(--muted); font-size: 0.85rem; }
+    .stat-value { font-size: 1.75rem; font-weight: 700; margin-top: 0.25rem; }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 1.25rem; margin-bottom: 1.5rem; }
+    .panel h2 { margin-top: 0; font-size: 1.15rem; border-bottom: 1px solid var(--border); padding-bottom: 0.6rem; }
+    .pipeline { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; font-size: 0.9rem; }
+    .step { background: #21262d; border: 1px solid var(--border); padding: 0.6rem 0.9rem; border-radius: 6px; }
+    .arrow { color: var(--blue); font-weight: bold; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 0.75rem; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    .progress-bg { background: #21262d; border-radius: 999px; height: 8px; width: 120px; overflow: hidden; display: inline-block; vertical-align: middle; margin-right: 0.5rem; }
+    .progress-fill { background: var(--green); height: 100%; }
+    a { color: var(--blue); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .empty { color: var(--green); font-weight: 600; padding: 1rem 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Zero-Tolerance Flake Quarantine</h1>
+        <div style="color: var(--muted); font-size: 0.9rem;">Live CI Governance Registry & Trace Viewer Triage Portal</div>
+      </div>
+      <div>
+        <span class="badge" id="schema-badge">Schema: Loading...</span>
+        <a class="badge" href="https://playwright.dev" target="_blank" rel="noopener">Open Playwright Trace Viewer ↗</a>
+      </div>
+    </header>
+
+    <div class="grid">
+      <div class="stat-card">
+        <div class="stat-label">Active Quarantined Tests</div>
+        <div class="stat-value" id="quarantine-count" style="color: var(--amber);">-</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Remediation SLA</div>
+        <div class="stat-value" id="sla-hours">-</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Graduation Threshold</div>
+        <div class="stat-value" id="grad-threshold" style="color: var(--green);">-</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">PR Retry Policy</div>
+        <div class="stat-value">1 Retry + Trace</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Dual-Lane Enforcement Pipeline</h2>
+      <div class="pipeline">
+        <div class="step">1. PR Gate (<code>retries: 1</code>)</div>
+        <div class="arrow">→</div>
+        <div class="step">2. Attempt 0 Fails &amp; Retry 1 Passes</div>
+        <div class="arrow">→</div>
+        <div class="step">3. <code>trace.zip</code> + Auto-Issue + <code>quarantine.json</code></div>
+        <div class="arrow">→</div>
+        <div class="step">4. Nightly 10x Zero-Retry Graduation PR</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Live Quarantine Registry (<code>quarantine/quarantine.json</code>)</h2>
+      <div id="table-container">Loading registry...</div>
+    </div>
+  </div>
+
+  <script>
+    async function loadRegistry() {
+      try {
+        const res = await fetch('./quarantine/quarantine.json?t=' + Date.now());
+        const data = await res.json();
+
+        document.getElementById('schema-badge').textContent = `Schema v${data.schemaVersion}`;
+        document.getElementById('quarantine-count').textContent = data.quarantinedTests.length;
+        document.getElementById('sla-hours').textContent = `${data.slaHours}h`;
+        document.getElementById('grad-threshold').textContent = `${data.graduationThreshold}x Clean`;
+
+        const container = document.getElementById('table-container');
+        if (data.quarantinedTests.length === 0) {
+          container.innerHTML = '<div class="empty">✓ Zero tests currently quarantined. All E2E suites are healthy on the main PR gate.</div>';
+          return;
+        }
+
+        const rows = data.quarantinedTests.map(t => {
+          const pct = Math.min(100, Math.round((t.consecutivePasses / data.graduationThreshold) * 100));
+          const issueLink = t.issueNumber
+            ? `<a href="https://github.com{t.issueNumber}" target="_blank">#${t.issueNumber}</a>`
+            : 'Pending';
+          return `
+            <tr>
+              <td><strong>${t.title}</strong><br><span style="color:var(--muted);font-size:0.8rem;">${t.file}</span></td>
+              <td>${new Date(t.quarantinedAt).toLocaleString()}</td>
+              <td>${issueLink}</td>
+              <td>
+                <div class="progress-bg"><div class="progress-fill" style="width:${pct}%"></div></div>
+                ${t.consecutivePasses}/${data.graduationThreshold}
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        container.innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>Quarantined Test</th>
+                <th>Quarantined At</th>
+                <th>Triage Issue</th>
+                <th>Graduation Streak</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        `;
+      } catch (err) {
+        document.getElementById('table-container').textContent = 'Unable to load quarantine/quarantine.json: ' + err.message;
+      }
+    }
+    loadRegistry();
+  </script>
+</body>
+</html>
