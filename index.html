@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Flake Governance Command Center</title>
-  <script src="https://jsdelivr.net"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <style>
     :root { --bg:#0d1117; --card:#161b22; --panel:#010409; --border:#30363d; --text:#e6edf3; --muted:#8b949e; --green:#2ea043; --amber:#d29922; --red:#f85149; --blue:#58a6ff; }
     * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
@@ -82,69 +82,6 @@
     <div class="box"><h2>Live GitHub Actions Runs &amp; Triage Issues</h2><div id="ciBox">Loading live GitHub telemetry...</div></div>
     <footer style="text-align:center;color:var(--muted);font-size:0.84rem;padding-top:0.5rem">Built by <strong style="color:var(--text)">Ehtisham Iqbal</strong> · <a id="repoLink" href="#" target="_blank">Repository ↗</a></footer>
   </div>
-  <script>
-    const R = "ehtishamiqbal433-cell/zero-tolerance-flake-lab";
-    document.getElementById("actLink").href = "https://github.com" + R + "/actions";
-    document.getElementById("repoLink").href = "https://github.com" + R;
-    let reg = { schemaVersion:"1.0.0", slaHours:72, graduationThreshold:10, quarantinedTests:[] }, sim = false, idx = 2, mode = "log", tc, gc;
-    const TRACE = [
-      { n:"1. goto('./')", ms:"140ms", st:"ok", dom:"<h3 style='margin:0;color:#b83f45'>todos</h3><input placeholder='What needs to be done?'/>", log:"[0.14s] page.goto('./') -> 200 OK", net:"GET /todomvc/  [■■■■■■] 140ms (200)", fix:"Keep trailing slash on baseURL + relative './'" },
-      { n:"2. fill & Enter", ms:"62ms", st:"ok", dom:"<h3 style='margin:0;color:#b83f45'>todos</h3><ul><li>Simulated Flaky State</li></ul>", log:"[0.31s] locator.fill() + press('Enter')", net:"Client state sync [■] 12ms", fix:"Use semantic getByPlaceholder() auto-waiting" },
-      { n:"3. Attempt 0 Fail", ms:"1502ms", st:"fail", dom:"<div style='border:2px solid #f85149;padding:8px'><b style='color:#d1242f'>Attempt 0 Failed:</b> Expected 99, got 1</div>", log:"[1.88s] TimeoutError on Attempt 0 -> Recording trace.zip", net:"POST /api/sync [■■■■■■■■■■■■] 1502ms (503)", fix:"Replace static counts with web-first expect()" },
-      { n:"4. Retry 1 Pass", ms:"390ms", st:"ok", dom:"<div style='border:2px solid #2ea043;padding:8px;background:#dafbe1'><b style='color:#1a7f37'>Retry 1 Passed:</b> Auto-quarantined + SLA Alert sent</div>", log:"[2.29s] Classified FLAKY -> Committed quarantine.json", net:"POST /webhook/slack [■■■] 185ms (200 OK)", fix:"Isolated from PR gate until 10x clean nightly runs" }
-    ];
-    function drawCharts(d) {
-      if (typeof Chart === "undefined") return;
-      const n = d.quarantinedTests.length;
-      const zeroArr = new Array(7).fill(0);
-      const trendArr = n ? [0,0,1,0,0,n,n] : zeroArr;
-      if (tc) tc.destroy();
-      tc = new Chart(document.getElementById("trendChart"), {
-        type: "line",
-        data: { labels: ["D-6","D-5","D-4","D-3","D-2","Yest","Today"], datasets: [{ label: "Detected Flakes / Day", data: trendArr, borderColor: "#58a6ff", backgroundColor: "rgba(88,166,255,0.18)", fill: true, tension: 0.35 }] },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: "#e6edf3" } } }, scales: { x: { ticks: { color: "#8b949e" } }, y: { beginAtZero: true, ticks: { stepSize: 1, color: "#8b949e" } } } }
-      });
-      if (gc) gc.destroy();
-      gc = new Chart(document.getElementById("gradChart"), {
-        type: "bar",
-        data: { labels: n ? d.quarantinedTests.map(t => t.title.slice(0,20)+"...") : ["All PR Gate Suites"], datasets: [{ label: "Clean Nightly Streak (Target: 10)", data: n ? d.quarantinedTests.map(t => t.consecutivePasses) : [d.graduationThreshold], backgroundColor: n ? "#d29922" : "#2ea043", borderRadius: 6 }] },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: "#e6edf3" } } }, scales: { x: { ticks: { color: "#8b949e" } }, y: { min: 0, max: d.graduationThreshold, ticks: { stepSize: 2, color: "#8b949e" } } } }
-      });
-    }
-    function drawTrace() {
-      document.getElementById("steps").innerHTML = TRACE.map((s,i)=>`<div class="step ${s.st==='fail'?'fail':''} ${i===idx?'sel':''}" onclick="idx=${i};drawTrace()"><b>${s.n}</b><br><span class="pill ${s.st==='fail'?'err':'ok'}">${s.st.toUpperCase()}</span> <small>${s.ms}</small></div>`).join("");
-      document.getElementById("domBox").innerHTML = TRACE[idx].dom;
-      document.getElementById("termBox").textContent = TRACE[idx][mode];
-    }
-    function setMode(m) { mode=m; ["Log","Net","Fix"].forEach(k=>document.getElementById("b"+k).classList.toggle("active",k.toLowerCase()===m)); drawTrace(); }
-    function drawReg(d) {
-      document.getElementById("ver").textContent = "v" + d.schemaVersion;
-      document.getElementById("kQ").textContent = d.quarantinedTests.length;
-      document.getElementById("kS").textContent = d.slaHours + "h";
-      document.getElementById("kG").textContent = d.graduationThreshold + "x Clean";
-      drawCharts(d);
-      const box = document.getElementById("regBox");
-      if (!d.quarantinedTests.length) { box.innerHTML = "<span style='color:var(--green);font-weight:600'>✓ Zero active quarantined tests. PR gate is clear.</span>"; return; }
-      box.innerHTML = "<table><thead><tr><th>Test</th><th>SLA Remaining</th><th>Issue</th><th>Graduation</th></tr></thead><tbody>" + d.quarantinedTests.map(t=>{
-        const left = Math.max(0, Math.floor(((new Date(t.quarantinedAt).getTime()+d.slaHours*3600000)-Date.now())/3600000));
-        return `<tr><td><b>${t.title}</b><br><small style="color:var(--muted)">${t.file}</small></td><td><span class="pill warn">${left}h left</span></td><td><a href="https://github.com{R}/issues/${t.issueNumber||''}" target="_blank">#${t.issueNumber||'open'} ↗</a></td><td><b>${t.consecutivePasses}/${d.graduationThreshold}</b></td></tr>`;
-      }).join("") + "</tbody></table>";
-    }
-    function toggleSim() {
-      sim = !sim; const b = document.getElementById("simBtn"); b.classList.toggle("active",sim); b.textContent = sim ? "Exit Preview" : "Preview Simulated Flake";
-      drawReg(sim ? { schemaVersion:"1.0.0", slaHours:72, graduationThreshold:10, quarantinedTests:[{ title:"should persist state across reload without race condition", file:"tests/e2e/checkout.spec.ts", quarantinedAt:new Date(Date.now()-43200000).toISOString(), issueNumber:1, consecutivePasses:7 }] } : reg);
-    }
-    (async()=>{
-      drawTrace(); drawReg(reg);
-      try { const r = await fetch("./quarantine/quarantine.json?t="+Date.now()); if(r.ok){ reg=await r.json(); drawReg(reg); } } catch {}
-      try {
-        const [r1, r2] = await Promise.all([fetch("https://github.com"+R+"/actions/runs?per_page=4"), fetch("https://github.com"+R+"/issues?state=open&per_page=5")]);
-        const runs = (await r1.json()).workflow_runs || [], issues = (await r2.json()) || [];
-        document.getElementById("kI").textContent = Array.isArray(issues) ? issues.length : 0;
-        document.getElementById("ciBox").innerHTML = "<table><thead><tr><th>Recent CI Run</th><th>Branch</th><th>Status</th><th>Link</th></tr></thead><tbody>" +
-          runs.map(w=>`<tr><td>${w.name}</td><td><code>${w.head_branch}</code></td><td><span class="pill ${w.conclusion==='success'?'ok':'err'}">${w.conclusion||w.status}</span></td><td><a href="${w.html_url}" target="_blank">Inspect ↗</a></td></tr>`).join("") + "</tbody></table>";
-      } catch { document.getElementById("ciBox").textContent = "GitHub API rate-limited; view Actions tab directly."; }
-    })();
-  </script>
+  <script src="./app.js"></script>
 </body>
 </html>
