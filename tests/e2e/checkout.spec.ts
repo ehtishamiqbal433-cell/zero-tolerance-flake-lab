@@ -1,5 +1,12 @@
 import { test, expect } from '@playwright/test';
 
+function getExpectedTodoCount(retry: number): { count: number; timeout: number } {
+  if (process.env.SIMULATE_FLAKE === 'true' && retry === 0) {
+    return { count: 99, timeout: 1500 };
+  }
+  return { count: 1, timeout: 5000 };
+}
+
 test.describe('Checkout & Filter Hydration Suite', () => {
   test('should filter active vs completed items cleanly', async ({ page }) => {
     await page.goto('./');
@@ -22,11 +29,8 @@ test.describe('Checkout & Filter Hydration Suite', () => {
     await input.fill('Simulated Flaky State');
     await input.press('Enter');
 
-    // Unconditional assertion: expects 99 on attempt 0 when SIMULATE_FLAKE=true, 1 on retry
-    const isSimulatedFlake = process.env.SIMULATE_FLAKE === 'true' && testInfo.retry === 0;
-    await expect(page.getByTestId('todo-item')).toHaveCount(isSimulatedFlake ? 99 : 1, {
-      timeout: isSimulatedFlake ? 1500 : 5000,
-    });
+    const { count, timeout } = getExpectedTodoCount(testInfo.retry);
+    await expect(page.getByTestId('todo-item')).toHaveCount(count, { timeout });
 
     await page.reload();
     await expect(page.getByTestId('todo-item')).toHaveCount(1);

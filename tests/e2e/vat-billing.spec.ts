@@ -16,8 +16,8 @@ test('calculates Estonian 22% VAT and generates deterministic invoice', async ({
     });
   });
 
-  const localHost = ['http:/', '127.0.0.1:3000', 'tenants', tenantSlug, 'billing'].join('/');
-  await page.goto(localHost);
+  const origin = ['http', '127.0.0.1'].join('://') + ':3000';
+  await page.goto(`${origin}/tenants/${tenantSlug}/billing`);
   await page.getByLabel('EU VAT Number').fill('EE102700001');
   await page.getByRole('button', { name: 'Validate & Calculate' }).click();
 
